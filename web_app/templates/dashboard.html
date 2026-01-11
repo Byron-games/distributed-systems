@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - Distributed File System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --primary-orange: #FF6B35;
+            --secondary-orange: #FF8C42;
+            --tertiary-orange: #FFA366;
+            --dark-bg: #0D0D0D;
+            --darker-bg: #050505;
+            --card-bg: #1A1A1A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #B8B8B8;
+            --text-muted: #707070;
+            --border-subtle: rgba(255, 107, 53, 0.15);
+            --success: #10B981;
+            --danger: #EF4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--darker-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 20% 30%, rgba(255, 107, 53, 0.05) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        /* Header */
+        .dashboard-header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 1.5rem 3rem;
+            position: sticky; top: 0; z-index: 100;
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
+        .brand-accent { color: var(--primary-orange); }
+
+        .header-actions { display:flex; gap:1.5rem; align-items:center; }
+
+        .user-info { display:flex; align-items:center; gap:1rem; }
+        .user-avatar {
+            width:40px; height:40px; background: linear-gradient(135deg, var(--primary-orange), var(--secondary-orange));
+            border-radius:50%; display:flex; align-items:center; justify-content:center;
+            font-weight:700; font-size:1rem;
+        }
+        .user-name { font-weight:600; color:var(--text-primary); }
+
+        .btn {
+            padding:0.75rem 1.5rem; font-size:0.9rem; font-weight:600; text-decoration:none;
+            border-radius:8px; transition:all 0.3s ease; border:2px solid transparent;
+            cursor:pointer; display:inline-flex; align-items:center; gap:0.5rem;
+        }
+        .btn-secondary { background:transparent; border:2px solid var(--border-subtle); color:var(--text-primary); }
+        .btn-secondary:hover { border-color:var(--primary-orange); background: rgba(255,107,53,0.05); }
+
+        /* Main Content */
+        .main-content { max-width:1400px; margin:0 auto; padding:3rem; }
+        .page-title { font-size:2.5rem; font-weight:800; letter-spacing:-0.02em; margin-bottom:0.5rem; }
+        .page-subtitle { color:var(--text-secondary); font-size:1rem; font-weight:300; margin-bottom:3rem; }
+
+        /* Dashboard Grid */
+        .dashboard-grid { display:grid; gap:2rem; margin-bottom:3rem; grid-template-columns: 1fr 1fr; }
+        @media (max-width:1100px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+        /* Card Styles */
+        .card { background:var(--card-bg); border:1px solid var(--border-subtle); border-radius:12px; padding:2rem; transition:all .3s; }
+        .card:hover { border-color: rgba(255,107,53,0.25); }
+
+        .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:1px solid var(--border-subtle); }
+        .card-title { font-size:1.2rem; font-weight:700; letter-spacing:-0.01em; }
+        .card-label { font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; font-weight:600; }
+
+        /* Storage Card */
+        .storage-stats { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:2rem; }
+        @media (max-width:768px) { .storage-stats { grid-template-columns:1fr; } }
+
+        .stat-box { padding:1.5rem; background: rgba(255,107,53,0.05); border:1px solid var(--border-subtle); border-radius:8px; }
+        .stat-value { font-size:2rem; font-weight:800; color:var(--primary-orange); display:block; margin-bottom:0.25rem; font-family:'IBM Plex Mono', monospace; }
+        .stat-label { font-size:0.85rem; color:var(--text-muted); font-weight:500; }
+
+        .progress-bar-container { margin-top:1.5rem; }
+        .progress-label { display:flex; justify-content:space-between; margin-bottom:0.75rem; font-size:0.9rem; color:var(--text-secondary); }
+        .progress-bar { height:8px; background: rgba(255,255,255,0.05); border-radius:4px; overflow:hidden; }
+        .progress-fill {
+            height:100%; background: linear-gradient(90deg, var(--primary-orange), var(--secondary-orange));
+            border-radius:4px; transition:width .5s ease; width: var(--usage-percent, 0%);
+        }
+
+        /* Files Section */
+        .files-grid { display:grid; gap:1rem; }
+        .file-item {
+            display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:1.5rem;
+            padding:1.25rem; background: rgba(255,255,255,0.02); border:1px solid var(--border-subtle); border-radius:8px; transition:all .3s;
+        }
+        .file-item:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,107,53,0.25); transform: translateX(4px); }
+
+        .file-icon { width:45px; height:45px; background: rgba(255,107,53,0.1); border:1px solid var(--border-subtle); border-radius:8px; display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono', monospace; font-size:0.75rem; font-weight:700; color:var(--primary-orange); }
+        .file-info { flex:1; }
+        .file-name { font-weight:600; color:var(--text-primary); margin-bottom:0.25rem; }
+        .file-meta { font-size:0.85rem; color:var(--text-muted); }
+        .file-actions { display:flex; gap:0.75rem; }
+
+        .btn-icon { padding:0.6rem 1.2rem; font-size:0.85rem; font-weight:600; border:1px solid var(--border-subtle); background:transparent; color:var(--text-primary); border-radius:6px; cursor:pointer; transition:all .3s; }
+        .btn-icon:hover { background: rgba(255,107,53,0.1); border-color: var(--primary-orange); }
+        .btn-danger { color:var(--danger); border-color: rgba(239,68,68,0.3); }
+        .btn-danger:hover { background: rgba(239,68,68,0.1); border-color: var(--danger); }
+
+        .empty-state { text-align:center; padding:4rem 2rem; color:var(--text-muted); }
+        .empty-icon { width:80px; height:80px; margin:0 auto 1.5rem; background: rgba(255,107,53,0.05); border:2px dashed var(--border-subtle); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem; }
+        .empty-title { font-size:1.2rem; font-weight:700; color:var(--text-primary); margin-bottom:0.5rem; }
+
+        /* Action Section */
+        .action-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap:2rem; }
+        @media (max-width:1024px) { .main-content { padding:2rem; } .action-grid { grid-template-columns:1fr; } }
+        @media (max-width:768px) { .dashboard-header { padding:1.5rem; } .main-content { padding:1.5rem; } .page-title { font-size:2rem; } }
+
+        .action-card { background:var(--card-bg); border:1px solid var(--border-subtle); border-radius:12px; padding:2rem; }
+        .action-header { display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem; }
+        .action-icon { width:45px; height:45px; background: rgba(255,107,53,0.1); border:1px solid var(--border-subtle); border-radius:10px; display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono', monospace; font-size:0.9rem; color:var(--primary-orange); font-weight:700; }
+        .action-title { font-size:1.1rem; font-weight:700; }
+        .action-description { color:var(--text-secondary); font-size:0.9rem; line-height:1.6; margin-bottom:1.5rem; }
+
+        .form-group { margin-bottom:1.5rem; }
+        .form-label { display:block; margin-bottom:0.5rem; font-size:0.9rem; font-weight:600; color:var(--text-secondary); }
+        .form-control { width:100%; padding:0.875rem 1rem; background: rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:8px; color:var(--text-primary); font-size:0.95rem; font-family:'Montserrat', sans-serif; transition:all .3s; }
+        .form-control:focus { outline:none; border-color:var(--primary-orange); background: rgba(255,255,255,0.05); }
+
+        .btn-primary { background: linear-gradient(135deg, var(--primary-orange), var(--secondary-orange)); color:var(--text-primary); border:none; width:100%; padding:1rem; font-size:0.95rem; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,107,53,0.3); }
+
+        /* Inline style replacement helper */
+        .inline-display-inline { display:inline; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="dashboard-header">
+        <div class="header-content">
+            <div class="brand">
+                <span class="brand-accent">D</span>FS
+            </div>
+
+            <div class="header-actions">
+                <div class="user-info">
+                    <!-- robust avatar initial: safe when username is missing -->
+                    <div class="user-avatar">{{ (user.username[0] if user.username else '?') | upper }}</div>
+                    <span class="user-name">{{ user.username }}</span>
+                </div>
+
+                <a href="/about" class="btn btn-secondary">Documentation</a>
+
+                <!-- Sign out should be POST to avoid accidental GET logouts.
+                     Replace the CSRF comment below with your CSRF token if/when using one. -->
+                <form method="post" action="/logout" style="display:inline;">
+                    <!-- Insert CSRF token here if required by your stack -->
+                    <button type="submit" class="btn btn-secondary">Sign Out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content" role="main">
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Manage your distributed file storage</p>
+
+        <div class="dashboard-grid">
+            <!-- Storage Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Storage Overview</div>
+                    <div class="card-label">Distributed Nodes: 3</div>
+                </div>
+
+                <div class="storage-stats">
+                    <div class="stat-box">
+                        <span class="stat-value">{{ "%.1f"|format(user.storage_quota / 1024 / 1024) }}</span>
+                        <span class="stat-label">Total Quota (MB)</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-value">{{ "%.1f"|format(user.used_storage / 1024 / 1024) }}</span>
+                        <span class="stat-label">Used Space (MB)</span>
+                    </div>
+                </div>
+
+                <!-- Use data-usage attribute and JS to set the CSS custom property (avoids inline styles) -->
+                <div class="progress-bar-container" data-usage="{{ "%.1f"|format(usage_percent) }}">
+                    <div class="progress-label">
+                        <span>Storage Usage</span>
+                        <span>{{ "%.1f"|format(usage_percent) }}%</span>
+                    </div>
+                    <div class="progress-bar" aria-hidden="false">
+                        <div class="progress-fill" role="progressbar" aria-valuenow="{{ usage_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Files Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Your Files</div>
+                    <div class="card-label">{{ files|length }} Items</div>
+                </div>
+
+                <div class="files-grid">
+                    {% if files %}
+                        {% for file in files %}
+                            <div class="file-item" aria-labelledby="file-name-{{ loop.index }}">
+                                <div class="file-icon" aria-hidden="true">
+                                    {{ "DIR" if file.is_folder else "FILE" }}
+                                </div>
+
+                                <div class="file-info">
+                                    <div id="file-name-{{ loop.index }}" class="file-name">{{ file.name }}</div>
+                                    <div class="file-meta">
+                                        {% if not file.is_folder %}
+                                            {{ "%.2f"|format(file.size / 1024) }} KB
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="file-actions">
+                                    {% if not file.is_folder %}
+                                        <a href="/download/{{ file.id }}" class="btn-icon" aria-label="Download {{ file.name }}">Download</a>
+                                    {% endif %}
+
+                                    <!-- Use data-confirm instead of inline onsubmit. Escape file.name with |e -->
+                                    <form method="post" action="/delete/{{ file.id }}" class="inline-display-inline" data-confirm="{{ ('Delete ' ~ file.name ~ '?') | e }}">
+                                        <!-- Insert CSRF token here if required -->
+                                        <button type="submit" class="btn-icon btn-danger" aria-label="Delete {{ file.name }}">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state" role="status" aria-live="polite">
+                            <div class="empty-icon">+</div>
+                            <div class="empty-title">No files yet</div>
+                            <p>Upload your first file to get started with distributed storage</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="action-grid">
+            <div class="action-card">
+                <div class="action-header">
+                    <div class="action-icon">UP</div>
+                    <div class="action-title">Upload File</div>
+                </div>
+                <p class="action-description">Files are automatically encrypted with AES-256 and distributed across nodes</p>
+
+                <form method="post" enctype="multipart/form-data" action="/upload">
+                    <!-- CSRF token placeholder -->
+                    <div class="form-group">
+                        <label for="file-upload" class="form-label">Select File</label>
+                        <input type="file" class="form-control" name="file" id="file-upload" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="upload-path" class="form-label">Destination Folder (Optional)</label>
+                        <select class="form-control" name="path" id="upload-path">
+                            <option value="">Root Directory</option>
+                            {% for file in files %}
+                                {% if file.is_folder %}
+                                    <option value="{{ file.name | e }}/">{{ file.name }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Upload File</button>
+                </form>
+            </div>
+
+            <div class="action-card">
+                <div class="action-header">
+                    <div class="action-icon">DIR</div>
+                    <div class="action-title">Create Folder</div>
+                </div>
+                <p class="action-description">Organize your distributed files with folders</p>
+
+                <form method="post" action="/create_folder">
+                    <!-- CSRF token placeholder -->
+                    <div class="form-group">
+                        <label for="folder-name" class="form-label">Folder Name</label>
+                        <input type="text" class="form-control" name="name" id="folder-name" placeholder="Enter folder name" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Create Folder</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- Unobtrusive JS: set progress CSS variable and attach confirmation handlers -->
+    <script>
+        (function() {
+            document.addEventListener('DOMContentLoaded', function () {
+                // Set CSS custom property --usage-percent from data-usage (avoids inline styles)
+                document.querySelectorAll('.progress-bar-container[data-usage]').forEach(function(container) {
+                    var usage = container.getAttribute('data-usage') || '0';
+                    // Ensure numeric value (Jinja should render a number)
+                    usage = usage.toString().trim();
+                    container.style.setProperty('--usage-percent', usage + '%');
+
+                    // Also update progress-fill aria-valuenow if present
+                    var fill = container.querySelector('.progress-fill');
+                    if (fill) {
+                        fill.setAttribute('aria-valuenow', usage);
+                    }
+                });
+
+                // Confirmation for forms with data-confirm
+                document.querySelectorAll('form[data-confirm]').forEach(function(form) {
+                    form.addEventListener('submit', function(e) {
+                        var message = form.getAttribute('data-confirm') || 'Are you sure?';
+                        if (!confirm(message)) {
+                            e.preventDefault();
+                        }
+                    });
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

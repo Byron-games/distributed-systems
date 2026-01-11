@@ -1,0 +1,11 @@
+fastapi==0.104.1
+uvicorn==0.24.0
+sqlalchemy==2.0.23
+psycopg2-binary==2.9.9
+bcrypt==4.1.2
+pyotp==2.9.0
+python-multipart==0.0.6
+httpx==0.25.2
+cryptography==41.0.7
+aiofiles==23.2.1
+jinja2==3.1.2

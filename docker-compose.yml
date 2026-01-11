@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  database:
+    image: alpine:latest
+    command: sh -c "apk add --no-cache sqlite && sqlite3 /app/database/database.db < /app/database/init.sql"
+    volumes:
+      - ./database:/app/database
+
+  auth_service:
+    build: ./auth_service
+    ports:
+      - "8001:8000"
+    environment:
+      DATABASE_URL: sqlite:///./database/database.db
+    volumes:
+      - ./database:/app/database
+    depends_on:
+      - database
+
+  file_service:
+    build: ./file_service
+    ports:
+      - "8002:8000"
+    environment:
+      DATABASE_URL: sqlite:///./database/database.db
+      STORAGE_NODES: http://storage1:8000,http://storage2:8000,http://storage3:8000
+      ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+    volumes:
+      - ./database:/app/database
+    depends_on:
+      - database
+      - storage1
+      - storage2
+      - storage3
+
+  storage1:
+    build: ./storage_node
+    ports:
+      - "8003:8000"
+    volumes:
+      - ./storage1_data:/app/data
+
+  storage2:
+    build: ./storage_node
+    ports:
+      - "8004:8000"
+    volumes:
+      - ./storage2_data:/app/data
+
+  storage3:
+    build: ./storage_node
+    ports:
+      - "8005:8000"
+    volumes:
+      - ./storage3_data:/app/data
+
+  web_app:
+    build: ./web_app
+    ports:
+      - "8000:8000"
+    environment:
+      AUTH_SERVICE_URL: http://auth_service:8000
+      FILE_SERVICE_URL: http://file_service:8000
+    depends_on:
+      - auth_service
+      - file_service
